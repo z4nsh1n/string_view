@@ -17,12 +17,12 @@ typedef struct StrHdr{
 char* sv_copy(char* sv_str);
 void sv_append(char** str, char* app);
 void sv_free(char* s);
-char* sv_strip_left(char *str);
-char* sv_strip_right(char *str);
+char* sv_strip_left(char* chars_to_strip, char *str);
+char* sv_strip_right(char* chars_to_strip, char *str);
 void sv_mod_strip_left(char  **str);
 void sv_mod_strip_right(char **str);
 
-#ifdef STRING_VIEW_IMPLEMENTATION
+// #ifdef STRING_VIEW_IMPLEMENTATION
 
 #include <stdlib.h>
 #include <string.h>
@@ -104,13 +104,14 @@ void sv_mod_strip_left(char **str)
   *str = p;
 }
 
-char* sv_strip_left(char *str)
+char* sv_strip_left(char* chars_to_strip, char *str)
 {
   if (str == NULL) assert(false);
   // Str_Hdr h = (Str_Hdr)str-1;
   char *p = str;
-  while (*p == ' ' && *p != '\x0') {
-    p++;
+  while (*p != '\x0' && strchr(chars_to_strip, *p) != NULL) {
+    char c = *p;
+    while (*p == c && *p != '\x0')p++;
   }
   // *str = *str + h->ltrim;
   char* new_str = NULL;
@@ -131,14 +132,15 @@ void sv_mod_strip_right(char **str)
   h->len = p - *str;
 }
 
-char* sv_strip_right(char *str)
+char* sv_strip_right(char* chars_to_strip, char *str)
 {
 
   if (str == NULL ) assert(false);
   Str_Hdr h = (Str_Hdr)str-1;
   char *p = str + h->len - 1;
-  while (*p == ' ' && p != str) {
-    p--;
+  while (p != str && strchr(chars_to_strip, *p) != NULL) {
+    char c = *p;
+    while (*p == c) p--;
   }
   size_t prev_len = h->len;
   h->len = p - str + 1;
@@ -198,5 +200,5 @@ int main(int argc, char *argv[])
   return EXIT_SUCCESS;
 }
 #endif // !STRING_VIEW_TEST
-#endif // !STRING_VIEW_IMPLEMENTATION
+// #endif // !STRING_VIEW_IMPLEMENTATION
 #endif // !STRING_VIEW_H
