@@ -27,11 +27,20 @@ char* sv_format(char* fmt, ...);
 
 #ifdef STRING_VIEW_IMPLEMENTATION
 
+
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdbool.h>
+
+static bool is_sv_str(char* s)
+{
+  Str_Hdr h = (Str_Hdr)s - 1;
+  assert(strncmp("SVH", h->hdr, 3) == 0);
+  return true;
+}
 
 char* sv_format(char* fmt, ...)
 {
@@ -58,14 +67,14 @@ char* sv_format(char* fmt, ...)
 }
 size_t sv_len(char* sv_str)
 {
+  is_sv_str(sv_str);
   Str_Hdr h = (Str_Hdr)sv_str - 1;
-  // assert(strncmp(h->hdr, "SVH", 3) == 0);
   return h->len;
 }
 
 char* sv_copy(char* sv_str) 
 {
-  if (sv_str == NULL) assert(false);
+  if (sv_str == NULL && is_sv_str(sv_str)) assert(false);
   Str_Hdr h = (Str_Hdr)sv_str - 1;
 
   size_t capacity = sizeof(struct StrHdr) + h->len;
@@ -84,6 +93,7 @@ void sv_append(char** str, char* app)
 {
   if (*str == NULL) {
     Str_Hdr h = (Str_Hdr) malloc(sizeof(struct StrHdr)+ DEFAULT_CAPACITY);
+    strncpy(h->hdr, "SVH", 3);
     h->capacity = DEFAULT_CAPACITY;
     h->len = 0;
     *str =  (char*) (h + 1);
@@ -91,7 +101,7 @@ void sv_append(char** str, char* app)
     // strncpy(*str, "AAA", 3);
   }
   if (*app == '\x0') return;
-  
+  is_sv_str(*str) ;
   size_t len = strlen(app);
   Str_Hdr h = (Str_Hdr)*str-1;
   // printf("len: %zu, cap: %zu\n", h->len, h->capacity);
@@ -128,6 +138,7 @@ void sv_free(char* s)
 void sv_mod_strip_left(char* chars_to_strip, char **str)
 {
 
+  is_sv_str(*str);
   if (str == NULL || *str == NULL) assert(false);
   Str_Hdr h = (Str_Hdr)*str - 1;
   assert(h->orig != NULL);
@@ -144,6 +155,7 @@ void sv_mod_strip_left(char* chars_to_strip, char **str)
 
 char* sv_strip_left(char* chars_to_strip, char *str)
 {
+  is_sv_str(str);
   if (str == NULL) assert(false);
   // Str_Hdr h = (Str_Hdr)str-1;
   char *p = str;
@@ -159,6 +171,7 @@ char* sv_strip_left(char* chars_to_strip, char *str)
 
 void sv_mod_strip_right(char* chars_to_strip, char **str)
 {
+  is_sv_str(*str);
   if (str == NULL || *str == NULL) assert(false);
   Str_Hdr h = (Str_Hdr)*str - 1;
   assert(h->orig != NULL);
@@ -173,7 +186,7 @@ void sv_mod_strip_right(char* chars_to_strip, char **str)
 
 char* sv_strip_right(char* chars_to_strip, char *str)
 {
-
+  is_sv_str(str);
   if (str == NULL ) assert(false);
   Str_Hdr h = (Str_Hdr)str-1;
   char *p = str + h->len - 1;
@@ -242,8 +255,13 @@ int main(int argc, char *argv[])
   sv_append(&title, "**title**");
   char* title2 = sv_format("'%d --%s-- %d'", 1001, title, 1002);
   printf("%s\n", title2);
+  printf("len: %d", sv_len(title2));
   sv_free(title);
   sv_free(title2);
+
+  // title = "  title  ";
+  // sv_mod_strip_left(" ", &title);
+  // sv_len(title);
   return EXIT_SUCCESS;
 }
 #endif // !STRING_VIEW_TEST
