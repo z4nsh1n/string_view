@@ -19,10 +19,11 @@ void sv_append(char** str, char* app);
 void sv_free(char* s);
 char* sv_strip_left(char* chars_to_strip, char *str);
 char* sv_strip_right(char* chars_to_strip, char *str);
-void sv_mod_strip_left(char  **str);
-void sv_mod_strip_right(char **str);
+void sv_mod_strip_left(char* chars_to_strip, char **str);
+void sv_mod_strip_right(char* chars_to_strip, char **str);
 
-// #ifdef STRING_VIEW_IMPLEMENTATION
+
+#ifdef STRING_VIEW_IMPLEMENTATION
 
 #include <stdlib.h>
 #include <string.h>
@@ -89,15 +90,16 @@ void sv_free(char* s)
 }
 
 
-void sv_mod_strip_left(char **str)
+void sv_mod_strip_left(char* chars_to_strip, char **str)
 {
 
   if (str == NULL || *str == NULL) assert(false);
   Str_Hdr h = (Str_Hdr)*str - 1;
   assert(h->orig != NULL);
   char *p = *str;
-  while (*p == ' ' && *p != '\x0') {
-    p++;  
+  while (*p != '\x0' && strchr(chars_to_strip, *p) != NULL) {
+    char c = *p;
+    while (*p == c && *p != '\x0')p++;
   }
   Str_Hdr new_hdr = (Str_Hdr)p - 1;
   memcpy(new_hdr, h, sizeof(*h));
@@ -120,14 +122,15 @@ char* sv_strip_left(char* chars_to_strip, char *str)
   return new_str;
 }
 
-void sv_mod_strip_right(char **str)
+void sv_mod_strip_right(char* chars_to_strip, char **str)
 {
   if (str == NULL || *str == NULL) assert(false);
   Str_Hdr h = (Str_Hdr)*str - 1;
   assert(h->orig != NULL);
   char *p = *str + h->len - 1;
-  while (*p == ' ' && p != *str) {
-    p--;  
+  while (p != *str && strchr(chars_to_strip, *p) != NULL) {
+    char c = *p;
+    while (*p == c) p--;
   }
   *(p+1) = '\x0';
   h->len = p - *str;
@@ -191,15 +194,15 @@ int main(int argc, char *argv[])
 
   printf("\n\nTest: sv_mod_strip_*\n");
   s = NULL;
-  sv_append(&s, "  hello  ");
+  sv_append(&s, "  (**hello*))  ");
   printf("|%s|\n", s);
-  sv_mod_strip_left(&s);
+  sv_mod_strip_left("*( ",&s);
   printf("|%s|\n", s);
-  sv_mod_strip_right(&s);
+  sv_mod_strip_right("*) ",&s);
   printf("|%s|\n", s);
   sv_free(s);
   return EXIT_SUCCESS;
 }
 #endif // !STRING_VIEW_TEST
-// #endif // !STRING_VIEW_IMPLEMENTATION
+#endif // !STRING_VIEW_IMPLEMENTATION
 #endif // !STRING_VIEW_H
