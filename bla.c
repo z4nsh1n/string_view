@@ -10,14 +10,11 @@
 int main(int argc, char *argv[])
 {
   char* title = NULL;
-  sv_append(&title, "   ((**title**))  ");
-  char* title2 = sv_strip_left(" *(", title);
-  char* title3 = sv_strip_right(" *)", title2);
-  // sv_mod_strip_right(&title);
-  printf("'%s'\n", title3);
+  sv_append(&title, "**title**");
+  char* title2 = sv_format("'%d --%s-- %d'", 1001, title, 1002);
+  printf("%s\n", title2);
   sv_free(title);
   sv_free(title2);
-  sv_free(title3);
   return EXIT_SUCCESS;
 }
 

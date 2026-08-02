@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 typedef struct StrHdr{
+  char hdr[3]; //SVH ??
   size_t len;
   size_t capacity;
   // char* orig;
@@ -21,13 +22,46 @@ char* sv_strip_left(char* chars_to_strip, char *str);
 char* sv_strip_right(char* chars_to_strip, char *str);
 void sv_mod_strip_left(char* chars_to_strip, char **str);
 void sv_mod_strip_right(char* chars_to_strip, char **str);
-
+size_t  sv_len(char* str);
+char* sv_format(char* fmt, ...);
 
 #ifdef STRING_VIEW_IMPLEMENTATION
 
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <stdarg.h>
+#include <stdio.h>
+
+char* sv_format(char* fmt, ...)
+{
+  char* buffer = NULL;
+  int len=0;
+  va_list args;
+  va_start(args, fmt);
+  len = vsnprintf(buffer, 0, fmt, args);
+  va_end(args);
+  if (len < 0) return NULL;
+  len++;
+  buffer = (char*) malloc(len);
+
+  va_start(args, fmt);
+  len = vsnprintf(buffer, len, fmt, args);
+  buffer[len+1] = '\x0';
+  va_end(args);
+  if (len < 0) return NULL;
+
+  char* sv_string = NULL;
+  sv_append(&sv_string, buffer);
+  free(buffer) ;
+  return sv_string;
+}
+size_t sv_len(char* sv_str)
+{
+  Str_Hdr h = (Str_Hdr)sv_str - 1;
+  // assert(strncmp(h->hdr, "SVH", 3) == 0);
+  return h->len;
+}
 
 char* sv_copy(char* sv_str) 
 {
@@ -45,7 +79,7 @@ char* sv_copy(char* sv_str)
   return s;
 }
 
-#define DEFAULT_CAPACITY 10
+#define DEFAULT_CAPACITY 64 
 void sv_append(char** str, char* app)
 {
   if (*str == NULL) {
@@ -64,6 +98,7 @@ void sv_append(char** str, char* app)
   size_t total = len + h->len;
   if (total + 1 >= h->capacity) {
     // printf("realloc\n");
+    if (h->capacity*2 < total) h->capacity = total + 1;
     h = (Str_Hdr) realloc(h, sizeof(struct StrHdr) + h->capacity*2);
     h->capacity = h->capacity * 2;
     *str =  (char*)(h + 1);
@@ -201,6 +236,14 @@ int main(int argc, char *argv[])
   sv_mod_strip_right("*) ",&s);
   printf("|%s|\n", s);
   sv_free(s);
+  
+  printf("\n\nTest: Format strings\n");
+  char* title = NULL;
+  sv_append(&title, "**title**");
+  char* title2 = sv_format("'%d --%s-- %d'", 1001, title, 1002);
+  printf("%s\n", title2);
+  sv_free(title);
+  sv_free(title2);
   return EXIT_SUCCESS;
 }
 #endif // !STRING_VIEW_TEST
