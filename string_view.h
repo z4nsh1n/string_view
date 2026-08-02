@@ -61,7 +61,7 @@ void sv_append(char** str, char* app)
   Str_Hdr h = (Str_Hdr)*str-1;
   // printf("len: %zu, cap: %zu\n", h->len, h->capacity);
   size_t total = len + h->len;
-  if (total >= h->capacity) {
+  if (total + 1 >= h->capacity) {
     // printf("realloc\n");
     h = (Str_Hdr) realloc(h, sizeof(struct StrHdr) + h->capacity*2);
     h->capacity = h->capacity * 2;
@@ -70,6 +70,7 @@ void sv_append(char** str, char* app)
   }
   char *s = *str + h->len;
   strncpy(s, app, len);
+  s[len] = 0; //End with '\x0'
   h->len = total;
 }
 
@@ -171,9 +172,9 @@ int main(int argc, char *argv[])
 
   printf("\n\nTest: stripping\n");
   s = NULL;
-  sv_append(&s, "  hello  ");
-  char *s2 = sv_strip_left(s);
-  char *s3 = sv_strip_right(s2);
+  sv_append(&s, "  (**hello**)  ");
+  char *s2 = sv_strip_left(" *(", s);
+  char *s3 = sv_strip_right(" )*", s2);
   printf("|%s|\n", s);
   printf("|%s|\n", s2);
   printf("|%s|\n", s3);
