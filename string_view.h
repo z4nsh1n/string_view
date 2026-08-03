@@ -56,7 +56,7 @@ char* sv_format(char* fmt, ...)
 
   va_start(args, fmt);
   len = vsnprintf(buffer, len, fmt, args);
-  buffer[len+1] = '\x0';
+  // buffer[len+1] = '\x0';
   va_end(args);
   if (len < 0) return NULL;
 
@@ -65,6 +65,7 @@ char* sv_format(char* fmt, ...)
   free(buffer) ;
   return sv_string;
 }
+
 size_t sv_len(char* sv_str)
 {
   is_sv_str(sv_str);
@@ -78,10 +79,11 @@ char* sv_copy(char* sv_str)
   Str_Hdr h = (Str_Hdr)sv_str - 1;
 
   size_t capacity = sizeof(struct StrHdr) + h->len;
-  Str_Hdr new_header = (Str_Hdr)malloc(capacity);
+  Str_Hdr new_header = (Str_Hdr)malloc(capacity + 1);
   char *s = (char*) (new_header+1);
   strncpy(s, sv_str, h->len);
   s[h->len] = '\x0';
+  strncpy(new_header->hdr, "SVH", 3);
   new_header->len = h->len;
   new_header->capacity = capacity;
   new_header->orig = new_header;
@@ -101,6 +103,7 @@ void sv_append(char** str, char* app)
     // strncpy(*str, "AAA", 3);
   }
   if (*app == '\x0') return;
+
   is_sv_str(*str) ;
   size_t len = strlen(app);
   Str_Hdr h = (Str_Hdr)*str-1;
@@ -180,7 +183,8 @@ void sv_mod_strip_right(char* chars_to_strip, char **str)
     char c = *p;
     while (*p == c) p--;
   }
-  *(p+1) = '\x0';
+  p++;
+  *p = '\x0';
   h->len = p - *str;
 }
 
