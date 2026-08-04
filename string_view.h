@@ -211,7 +211,45 @@ char* sv_strip_right(char* chars_to_strip, char *str)
 
 #ifdef STRING_VIEW_TEST
 
+
+
+
 #include <stdio.h>
+#include <string.h>
+
+char* read_whole_file(char* filename)
+{
+  FILE *fp = fopen(filename, "r");
+  fseek(fp,0,SEEK_END);
+  long size = ftell(fp);
+
+  char* buffer = calloc(size, sizeof(char));
+  fseek(fp, 0, SEEK_SET);
+  fread(buffer, sizeof(char), size, fp);
+  fclose(fp);
+  return buffer;
+}
+
+void test_sv_append_read_whole_file()
+{
+
+  FILE *fp = fopen("main.c", "r");
+  char line_buffer[1024];
+  char *line;
+  char *sv_lines = NULL;
+  while ((line = fgets(line_buffer, 1024, fp)) != NULL){
+    // printf("%s", line);
+    sv_append(&sv_lines, line);
+  }
+
+
+  char* whole_file = read_whole_file("main.c");
+  assert(strcmp(whole_file, sv_lines) == 0);
+  // printf("%s", whole_file);
+  // printf("%s", sv_lines);
+  sv_free(sv_lines);
+  free(line);
+}
 int main(int argc, char *argv[])
 {
   char* s = NULL; // = sv_init(10);
@@ -219,11 +257,11 @@ int main(int argc, char *argv[])
   sv_append(&s, "hello ");
   sv_append(&s, "world\n");
   assert(strcmp(s, "hello world\n") == 0);
-
-  sv_append(&s, "this is very cool!\n");
-  sv_append(&s, "Out of this world...world!\n");
   printf("%s", s);
   sv_free(s);
+
+  printf("Test: Appending, read whole file\n");
+  test_sv_append_read_whole_file();
 
   printf("\n\nTest: stripping\n");
   s = NULL;
